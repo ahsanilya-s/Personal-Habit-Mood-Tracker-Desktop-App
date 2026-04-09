@@ -1,0 +1,139 @@
+/* HabitTracker App Styles */
+
+.root {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-background-color: #F5F5F0;
+}
+
+/* All labels default to dark text */
+.label {
+    -fx-text-fill: #1a1a1a;
+}
+
+/* Labels inside dark headers must stay white — set via inline style override */
+.dark-header .label {
+    -fx-text-fill: white;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* ComboBox styling */
+.combo-box {
+    -fx-background-color: #34495E;
+    -fx-text-fill: white;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: white;
+    -fx-background-color: #34495E;
+}
+
+.combo-box > .button {
+    -fx-background-color: #3D566E;
+}
+
+.combo-box > .button > .arrow-button > .arrow {
+    -fx-background-color: white;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #2C3E50;
+    -fx-border-color: #3498DB;
+}
+
+.combo-box-popup .list-cell {
+    -fx-text-fill: white;
+    -fx-background-color: #2C3E50;
+}
+
+.combo-box-popup .list-cell:hover,
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #3498DB;
+    -fx-text-fill: white;
+}
+
+/* Spinner */
+.spinner {
+    -fx-background-color: #34495E;
+}
+
+.spinner .text-field {
+    -fx-background-color: #34495E;
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: #BDC3C7;
+}
+
+.spinner .increment-arrow-button,
+.spinner .decrement-arrow-button {
+    -fx-background-color: #3D566E;
+}
+
+.spinner .increment-arrow-button .increment-arrow,
+.spinner .decrement-arrow-button .decrement-arrow {
+    -fx-background-color: white;
+}
+
+/* Tooltip */
+.tooltip {
+    -fx-background-color: #2C3E50;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-background-radius: 4;
+}
+
+/* ScrollBar styling */
+.scroll-bar:horizontal .track,
+.scroll-bar:vertical .track {
+    -fx-background-color: #EEEEEE;
+}
+
+.scroll-bar:horizontal .thumb,
+.scroll-bar:vertical .thumb {
+    -fx-background-color: #AAAAAA;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar:horizontal .thumb:hover,
+.scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #3498DB;
+}
+
+/* Context Menu */
+.context-menu {
+    -fx-background-color: white;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 8, 0, 0, 2);
+    -fx-background-radius: 6;
+}
+
+.context-menu .label {
+    -fx-text-fill: #1a1a1a;
+}
+
+.menu-item:focused {
+    -fx-background-color: #3498DB;
+}
+
+.menu-item:focused .label {
+    -fx-text-fill: white;
+}
+
+/* Alert dialogs */
+.alert .header-panel {
+    -fx-background-color: #2C3E50;
+}
+
+.alert .header-panel .label {
+    -fx-text-fill: white;
+}
+
+/* TextField default */
+.text-field {
+    -fx-text-fill: #1a1a1a;
+    -fx-prompt-text-fill: #999999;
+}
