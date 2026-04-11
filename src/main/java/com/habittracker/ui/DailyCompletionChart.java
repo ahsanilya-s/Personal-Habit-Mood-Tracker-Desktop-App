@@ -32,7 +32,9 @@ public class DailyCompletionChart extends VBox {
     private void build() {
         setStyle("-fx-background-color: white; -fx-background-radius: 8; " +
             "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);");
-        setPadding(new Insets(10, 14, 10, 14));
+        setPadding(new Insets(12, 16, 12, 16));
+        setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(this, Priority.ALWAYS);
 
         Label title = new Label("Daily Completion");
         title.setFont(Font.font("Arial", FontWeight.BOLD, 13));
@@ -58,10 +60,11 @@ public class DailyCompletionChart extends VBox {
             percentages[d] = totalGoals > 0 ? (double) comp / totalGoals * 100 : 0;
         }
 
-        // Canvas width matches stats table: 95px header + 26px per day
-        double canvasW = 95 + daysInMonth * 26.0;
-        Canvas canvas = new Canvas(canvasW, 110);
+        // Canvas fills available width; stats table uses 26px per day
+        double canvasW = Math.max(400, 95 + daysInMonth * 26.0);
+        Canvas canvas = new Canvas(canvasW, 120);
         drawChart(canvas, percentages, completedCounts, daysInMonth);
+        canvas.setStyle("-fx-max-width: infinity;");
 
         // Stats row below chart
         HBox statsRow = buildStatsRow(completedCounts, notCompletedCounts, daysInMonth);
@@ -156,41 +159,26 @@ public class DailyCompletionChart extends VBox {
         row.setAlignment(Pos.CENTER);
 
         // Column headers
-        Label compHeader = buildStatHeader("Completed");
-        compHeader.setStyle("-fx-background-color: #2C3E50; -fx-text-fill: white;");
-        Label notCompHeader = buildStatHeader("Not Completed");
-        notCompHeader.setStyle("-fx-background-color: #2C3E50; -fx-text-fill: white;");
-        Label pctHeader = buildStatHeader("% Completed");
-        pctHeader.setStyle("-fx-background-color: #2C3E50; -fx-text-fill: white;");
-
-        HBox compRow = new HBox(0);
-        HBox notCompRow = new HBox(0);
-        HBox pctRow = new HBox(0);
-
-        for (int d = 1; d <= daysInMonth; d++) {
-            compRow.getChildren().add(buildStatCell(String.valueOf(completed[d]), "#F5F5F5"));
-            notCompRow.getChildren().add(buildStatCell(String.valueOf(notCompleted[d]), "#FFF5F5"));
-            int pct = goalDAO.getTotalGoalCount() > 0 ?
-                (int) (completed[d] * 100.0 / goalDAO.getTotalGoalCount()) : 0;
-            String color = pct >= 75 ? "#E8F5E9" : pct >= 50 ? "#FFF8E1" : "#FFEBEE";
-            pctRow.getChildren().add(buildStatCell(pct + "%", color));
-        }
+        int totalGoals = goalDAO.getTotalGoalCount();
 
         VBox statsVBox = new VBox(0);
+
         HBox h1 = new HBox(0);
         h1.getChildren().add(buildStatHeader("Completed"));
         h1.getChildren().addAll(getStatCells(completed, daysInMonth, "#F5F5F5"));
 
         HBox h2 = new HBox(0);
         h2.getChildren().add(buildStatHeader("Not Completed"));
-        h2.getChildren().addAll(getStatCells(notCompleted, daysInMonth, "#FFF5F5"));
+        // recalculate notCompleted using current totalGoals so deletion syncs
+        for (int d = 1; d <= daysInMonth; d++) {
+            h2.getChildren().add(buildStatCell(String.valueOf(totalGoals - completed[d]), "#FFF5F5"));
+        }
 
         HBox h3 = new HBox(0);
         h3.getChildren().add(buildStatHeader("% Completed"));
-        int totalGoals = goalDAO.getTotalGoalCount();
         for (int d = 1; d <= daysInMonth; d++) {
             int pct = totalGoals > 0 ? (int)(completed[d] * 100.0 / totalGoals) : 0;
-            String c = pct >= 50 ? "#E8F5E9" : "#FFEBEE";
+            String c = pct >= 75 ? "#E8F5E9" : pct >= 50 ? "#FFF8E1" : "#FFEBEE";
             h3.getChildren().add(buildStatCell(pct + "%", c));
         }
 
@@ -213,8 +201,7 @@ public class DailyCompletionChart extends VBox {
         lbl.setPrefHeight(18);
         lbl.setPadding(new Insets(0, 4, 0, 4));
         lbl.setFont(Font.font("Arial", FontWeight.BOLD, 9));
-        lbl.setTextFill(Color.WHITE);
-        lbl.setStyle("-fx-background-color: #2C3E50;");
+        lbl.setStyle("-fx-background-color: #2C3E50; -fx-text-fill: white;");
         return lbl;
     }
 
