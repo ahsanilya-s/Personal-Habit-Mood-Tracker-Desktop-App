@@ -47,11 +47,12 @@ public class MainDashboard {
 
     public void show() {
         primaryStage.setTitle("📋 Habit Tracker — Your Personal Progress Notebook");
-        primaryStage.setMinWidth(1280);
-        primaryStage.setMinHeight(800);
+        primaryStage.setMinWidth(900);
+        primaryStage.setMinHeight(600);
+        primaryStage.setMaximized(true);
 
         rootLayout = new VBox(0);
-        rootLayout.setStyle("-fx-background-color: #F5F5F0;");
+        rootLayout.setStyle("-fx-background-color: #F0F2F5;");
 
         // ── TOP BAR ─────────────────────────────────────────────────────────
         HBox topBar = buildTopBar();
@@ -61,13 +62,14 @@ public class MainDashboard {
 
         mainScrollPane = new ScrollPane(content);
         mainScrollPane.setFitToWidth(true);
+        mainScrollPane.setFitToHeight(false);
         mainScrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
-        mainScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        mainScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
 
         VBox.setVgrow(mainScrollPane, Priority.ALWAYS);
         rootLayout.getChildren().addAll(topBar, mainScrollPane);
 
-        Scene scene = new Scene(rootLayout, 1380, 860);
+        Scene scene = new Scene(rootLayout);
         scene.getStylesheets().add(getClass().getResource("/styles.css") != null ?
             getClass().getResource("/styles.css").toExternalForm() : "");
         primaryStage.setScene(scene);
@@ -88,7 +90,7 @@ public class MainDashboard {
         // App title
         Label title = new Label("📋 HABIT TRACKER");
         title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
-        title.setTextFill(Color.WHITE);
+        title.setStyle("-fx-text-fill: white;");
 
         // Spacer
         Region spacer = new Region();
@@ -96,7 +98,7 @@ public class MainDashboard {
 
         // Month selector
         Label monthLabel = new Label("Month:");
-        monthLabel.setTextFill(Color.web("#BDC3C7"));
+        monthLabel.setStyle("-fx-text-fill: #BDC3C7;");
         monthLabel.setFont(Font.font("Arial", 13));
 
         ComboBox<String> monthCombo = new ComboBox<>();
@@ -109,7 +111,7 @@ public class MainDashboard {
 
         // Year selector
         Label yearLabel = new Label("Year:");
-        yearLabel.setTextFill(Color.web("#BDC3C7"));
+        yearLabel.setStyle("-fx-text-fill: #BDC3C7;");
         yearLabel.setFont(Font.font("Arial", 13));
 
         Spinner<Integer> yearSpinner = new Spinner<>(2020, 2035, selectedYear);
@@ -139,46 +141,42 @@ public class MainDashboard {
             "-fx-padding: 6 12; -fx-background-radius: 4; -fx-cursor: hand;");
         dbBtn.setOnAction(e -> showDbInfo());
 
-        bar.getChildren().addAll(title, spacer, monthLabel, monthCombo, yearLabel, yearSpinner, goBtn, manageBtn, dbBtn);
+        // Reset Account button
+        Button resetBtn = new Button("🗑 Reset Account");
+        resetBtn.setStyle("-fx-background-color: #C0392B; -fx-text-fill: white; -fx-font-weight: bold; " +
+            "-fx-padding: 6 12; -fx-background-radius: 4; -fx-cursor: hand;");
+        resetBtn.setOnAction(e -> confirmAndReset());
+
+        bar.getChildren().addAll(title, spacer, monthLabel, monthCombo, yearLabel, yearSpinner, goBtn, manageBtn, dbBtn, resetBtn);
         return bar;
     }
 
     private VBox buildContent() {
-        VBox content = new VBox(10);
+        VBox content = new VBox(12);
         content.setPadding(new Insets(14, 16, 20, 16));
 
-        // ── ROW 1: Header + Daily Chart + Monthly Completion + Monthly Mood ──
-        HBox row1 = new HBox(10);
+        HBox row1 = new HBox(12);
         row1.setAlignment(Pos.TOP_LEFT);
 
-        // Month/Year Header block
         VBox headerBlock = buildHeaderBlock();
-        headerBlock.setPrefWidth(160);
-        headerBlock.setMinWidth(160);
-        headerBlock.setMaxWidth(160);
+        headerBlock.setPrefWidth(170);
+        headerBlock.setMinWidth(170);
 
-        // Daily Completion Chart
         dailyChart = new DailyCompletionChart(selectedYear, selectedMonth);
         HBox.setHgrow(dailyChart, Priority.ALWAYS);
 
-        // Monthly Completion (donut)
         monthlyPanel = new MonthlyCompletionPanel(selectedYear, selectedMonth);
-        monthlyPanel.setPrefWidth(190);
-        monthlyPanel.setMinWidth(190);
+        monthlyPanel.setPrefWidth(200);
+        monthlyPanel.setMinWidth(180);
 
-        // Monthly Mood
         moodPanel = new MonthlyMoodPanel(selectedYear, selectedMonth);
-        moodPanel.setPrefWidth(160);
+        moodPanel.setPrefWidth(180);
         moodPanel.setMinWidth(160);
 
         row1.getChildren().addAll(headerBlock, dailyChart, monthlyPanel, moodPanel);
-        row1.setPrefHeight(180);
-        row1.setMaxHeight(180);
+        VBox.setVgrow(row1, Priority.NEVER);
 
-        // ── ROW 2: Goal Grid + Goal Progress ──────────────────────────────
         goalGrid = new GoalGridPanel(selectedYear, selectedMonth, this::onDataChanged);
-
-        // ── ROW 3: Daily Mood Row ─────────────────────────────────────────
         dailyMoodRow = new DailyMoodPanel(selectedYear, selectedMonth, this::onDataChanged);
 
         content.getChildren().addAll(row1, goalGrid, dailyMoodRow);
@@ -240,6 +238,56 @@ public class MainDashboard {
     private void openManageGoalsDialog() {
         ManageGoalsDialog dialog = new ManageGoalsDialog(primaryStage, goalDAO, this::refreshDashboard);
         dialog.show();
+    }
+
+    private void confirmAndReset() {
+        // First confirmation
+        Alert confirm1 = new Alert(Alert.AlertType.WARNING);
+        confirm1.setTitle("Reset Account");
+        confirm1.setHeaderText("⚠ This will permanently delete ALL your data!");
+        confirm1.setContentText("All goals, completions and mood history will be wiped.\nThis cannot be undone.\n\nAre you sure you want to continue?");
+        confirm1.getButtonTypes().setAll(ButtonType.YES, ButtonType.CANCEL);
+        confirm1.showAndWait().ifPresent(resp -> {
+            if (resp != ButtonType.YES) return;
+
+            // Second confirmation
+            Alert confirm2 = new Alert(Alert.AlertType.WARNING);
+            confirm2.setTitle("Final Confirmation");
+            confirm2.setHeaderText("Last chance — are you absolutely sure?");
+            confirm2.setContentText("Type YES to confirm complete data wipe.");
+            TextField input = new TextField();
+            input.setPromptText("Type YES here");
+            confirm2.getDialogPane().setExpandableContent(input);
+            confirm2.getDialogPane().setExpanded(true);
+            confirm2.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+            confirm2.showAndWait().ifPresent(resp2 -> {
+                if (resp2 == ButtonType.OK && "YES".equals(input.getText().trim())) {
+                    com.habittracker.dao.DatabaseManager.getInstance().resetDatabase();
+                    com.habittracker.dao.DatabaseManager.getInstance().initializeDatabase();
+                    // Rebuild full scene so all GoalDAO instances pick up fresh DB
+                    rootLayout.getChildren().clear();
+                    rootLayout.getChildren().add(buildTopBar());
+                    VBox freshContent = buildContent();
+                    mainScrollPane = new ScrollPane(freshContent);
+                    mainScrollPane.setFitToWidth(true);
+                    mainScrollPane.setFitToHeight(false);
+                    mainScrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+                    mainScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+                    VBox.setVgrow(mainScrollPane, Priority.ALWAYS);
+                    rootLayout.getChildren().add(mainScrollPane);
+                    Alert done = new Alert(Alert.AlertType.INFORMATION);
+                    done.setTitle("Reset Complete");
+                    done.setHeaderText("Account reset successfully.");
+                    done.setContentText("A fresh database with default goals has been created.");
+                    done.showAndWait();
+                } else if (resp2 == ButtonType.OK) {
+                    Alert wrong = new Alert(Alert.AlertType.ERROR);
+                    wrong.setTitle("Reset Cancelled");
+                    wrong.setContentText("You did not type YES. Reset cancelled.");
+                    wrong.showAndWait();
+                }
+            });
+        });
     }
 
     private void showDbInfo() {

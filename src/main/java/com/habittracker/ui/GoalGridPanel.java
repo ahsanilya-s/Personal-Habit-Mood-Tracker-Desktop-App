@@ -40,6 +40,8 @@ public class GoalGridPanel extends VBox {
         setStyle("-fx-background-color: white; -fx-background-radius: 8; " +
             "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);");
         setPadding(new Insets(0));
+        setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(this, Priority.ALWAYS);
 
         YearMonth ym = YearMonth.of(year, month);
         int daysInMonth = ym.lengthOfMonth();
@@ -49,44 +51,36 @@ public class GoalGridPanel extends VBox {
         Map<Integer, int[]> stats = goalDAO.getGoalStatsForMonth(year, month);
 
         // ── HEADER ROW ───────────────────────────────────────────────────────
-        HBox mainContainer = new HBox(0);
+        // Single scrollable VBox containing header + all goal rows together
+        VBox allRowsContainer = new VBox(0);
 
-        // Left: Goal names (fixed width)
-        VBox goalNamesCol = new VBox(0);
-        goalNamesCol.setPrefWidth(200);
-        goalNamesCol.setMinWidth(200);
-        goalNamesCol.setMaxWidth(200);
+        // Header row: "Daily Goal" label + week/day headers side by side
+        HBox headerRow = new HBox(0);
 
-        // Header label "Daily Goal"
         Label titleLbl = new Label("Daily Goal");
         titleLbl.setFont(Font.font("Arial", FontWeight.BOLD, 13));
-        titleLbl.setTextFill(Color.WHITE);
-        titleLbl.setPadding(new Insets(8, 10, 8, 10));
-        titleLbl.setMaxWidth(Double.MAX_VALUE);
-        titleLbl.setStyle("-fx-background-color: #2C3E50;");
+        titleLbl.setPadding(new Insets(0, 10, 0, 10));
+        titleLbl.setPrefWidth(200);
+        titleLbl.setMinWidth(200);
+        titleLbl.setMaxWidth(200);
+        titleLbl.setPrefHeight(60); // matches 3 header rows: 22+20+18
+        titleLbl.setAlignment(Pos.CENTER);
+        titleLbl.setStyle("-fx-background-color: #2C3E50; -fx-text-fill: white;");
 
-        goalNamesCol.getChildren().add(titleLbl);
+        VBox dayHeaders = new VBox(0);
+        dayHeaders.getChildren().addAll(
+            buildWeekHeaderRow(daysInMonth),
+            buildDayNumberRow(daysInMonth),
+            buildDayNameRow(ym)
+        );
 
-        // Center: Days grid (scrollable)
-        ScrollPane daysScrollPane = new ScrollPane();
-        daysScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        daysScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        daysScrollPane.setFitToHeight(false);
-        daysScrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
-
-        VBox daysContainer = new VBox(0);
-
-        // Week header rows
-        HBox weekHeaderRow = buildWeekHeaderRow(daysInMonth);
-        HBox dayNumberRow = buildDayNumberRow(daysInMonth);
-        HBox dayNameRow = buildDayNameRow(ym);
-
-        daysContainer.getChildren().addAll(weekHeaderRow, dayNumberRow, dayNameRow);
-
-        // Right: Stats panel
+        // Stats header — % col grows to fill remaining screen width
         VBox statsPanel = buildStatsHeaderPanel();
-        statsPanel.setPrefWidth(280);
         statsPanel.setMinWidth(280);
+        HBox.setHgrow(statsPanel, Priority.ALWAYS);
+
+        headerRow.getChildren().addAll(titleLbl, dayHeaders, statsPanel);
+        allRowsContainer.getChildren().add(headerRow);
 
         // ── GOAL ROWS ────────────────────────────────────────────────────────
         for (int gi = 0; gi < goals.size(); gi++) {
@@ -94,54 +88,54 @@ public class GoalGridPanel extends VBox {
             String color = GOAL_COLORS[gi % GOAL_COLORS.length];
             List<Integer> completedDays = completions.getOrDefault(goal.getId(), new ArrayList<>());
             boolean isEven = gi % 2 == 0;
+            String rowBg = isEven ? "#FAFAFA" : "#F0F0EC";
 
-            // Goal name label
+            HBox goalRow = new HBox(0);
+
+            // Goal name — same row as checkboxes
             Label nameLbl = new Label(goal.getName());
             nameLbl.setWrapText(false);
             nameLbl.setEllipsisString("...");
             nameLbl.setPadding(new Insets(4, 8, 4, 10));
-            nameLbl.setMaxWidth(200);
             nameLbl.setPrefWidth(200);
+            nameLbl.setMinWidth(200);
+            nameLbl.setMaxWidth(200);
             nameLbl.setPrefHeight(28);
             nameLbl.setFont(Font.font("Arial", 11));
-            nameLbl.setTextFill(Color.web("#2C3E50"));
-            nameLbl.setStyle("-fx-background-color: " + (isEven ? "#FAFAFA" : "#F0F0EC") + ";");
+            nameLbl.setStyle("-fx-background-color: " + rowBg + "; -fx-text-fill: #1a1a1a;");
             nameLbl.setTooltip(new Tooltip(goal.getName()));
-            goalNamesCol.getChildren().add(nameLbl);
 
             // Day checkboxes
             HBox dayRow = new HBox(0);
-            dayRow.setStyle("-fx-background-color: " + (isEven ? "#FAFAFA" : "#F0F0EC") + ";");
-
+            dayRow.setStyle("-fx-background-color: " + rowBg + ";");
             for (int d = 1; d <= daysInMonth; d++) {
                 final int day = d;
-                boolean isCompleted = completedDays.contains(d);
-
-                StackPane cell = buildCheckCell(isCompleted, color, isEven);
+                StackPane cell = buildCheckCell(completedDays.contains(d), color, isEven);
                 cell.setPrefWidth(26);
                 cell.setPrefHeight(28);
                 cell.setOnMouseClicked(e -> {
-                    boolean newState = goalDAO.toggleCompletion(goal.getId(), year, month, day);
+                    goalDAO.toggleCompletion(goal.getId(), year, month, day);
                     onDataChanged.run();
                 });
                 dayRow.getChildren().add(cell);
             }
 
-            daysContainer.getChildren().add(dayRow);
-
-            // Stats row for this goal
+            // Stats for this goal
             int[] goalStats = stats.getOrDefault(goal.getId(), new int[]{0, 0, 0, 0});
             HBox statRow = buildGoalStatRow(goalStats, isEven);
-            statsPanel.getChildren().add(statRow);
+            HBox.setHgrow(statRow, Priority.ALWAYS);
+
+            goalRow.getChildren().addAll(nameLbl, dayRow, statRow);
+            allRowsContainer.getChildren().add(goalRow);
         }
 
-        daysScrollPane.setContent(daysContainer);
-        // Do NOT grow — size to content to avoid white gap after last day column
-        daysScrollPane.setFitToWidth(false);
-        daysScrollPane.setFitToHeight(true);
-
-        mainContainer.getChildren().addAll(goalNamesCol, daysScrollPane, statsPanel);
-        HBox.setHgrow(mainContainer, Priority.ALWAYS);
+        // Wrap in ScrollPane so days can scroll horizontally
+        ScrollPane scrollPane = new ScrollPane(allRowsContainer);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setFitToHeight(true);
+        scrollPane.setFitToWidth(false);
+        scrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
 
         // Section title bar
         HBox sectionTitle = new HBox();
@@ -149,10 +143,10 @@ public class GoalGridPanel extends VBox {
         sectionTitle.setStyle("-fx-background-color: #3498DB;");
         Label secLbl = new Label("📅  Daily Goal Tracker");
         secLbl.setFont(Font.font("Arial", FontWeight.BOLD, 13));
-        secLbl.setTextFill(Color.WHITE);
+        secLbl.setStyle("-fx-text-fill: white;");
         sectionTitle.getChildren().add(secLbl);
 
-        getChildren().addAll(sectionTitle, mainContainer);
+        getChildren().addAll(sectionTitle, scrollPane);
     }
 
     private HBox buildWeekHeaderRow(int daysInMonth) {
@@ -181,8 +175,7 @@ public class GoalGridPanel extends VBox {
             weekLbl.setPrefHeight(22);
             weekLbl.setAlignment(Pos.CENTER);
             weekLbl.setFont(Font.font("Arial", FontWeight.BOLD, 10));
-            weekLbl.setTextFill(Color.WHITE);
-            weekLbl.setStyle("-fx-border-color: #4A5568; -fx-border-width: 0 1 0 0;");
+            weekLbl.setStyle("-fx-border-color: #4A5568; -fx-border-width: 0 1 0 0; -fx-text-fill: white;");
 
             row.getChildren().add(weekLbl);
             startDay = d + 1;
@@ -201,7 +194,7 @@ public class GoalGridPanel extends VBox {
             lbl.setPrefHeight(20);
             lbl.setAlignment(Pos.CENTER);
             lbl.setFont(Font.font("Arial", FontWeight.BOLD, 9));
-            lbl.setTextFill(Color.WHITE);
+            lbl.setStyle("-fx-text-fill: white;");
             row.getChildren().add(lbl);
         }
         return row;
@@ -223,7 +216,7 @@ public class GoalGridPanel extends VBox {
             lbl.setPrefHeight(18);
             lbl.setAlignment(Pos.CENTER);
             lbl.setFont(Font.font("Arial", 8));
-            lbl.setTextFill(Color.WHITE);
+            lbl.setStyle("-fx-text-fill: white;");
             row.getChildren().add(lbl);
         }
         return row;
@@ -266,78 +259,89 @@ public class GoalGridPanel extends VBox {
         // Header
         HBox header = new HBox(0);
         header.setStyle("-fx-background-color: #2C3E50;");
-        String[] cols = {"Current\nStreak", "Best\nStreak", "Completed", "%Completed"};
-        for (String col : cols) {
-            Label lbl = new Label(col);
-            lbl.setPrefWidth(70);
-            lbl.setPrefHeight(42);
+        String[] cols = {"Current\nStreak", "Best\nStreak", "Completed", "% Completed"};
+        for (int i = 0; i < cols.length; i++) {
+            Label lbl = new Label(cols[i]);
+            lbl.setPrefHeight(60);
             lbl.setAlignment(Pos.CENTER);
             lbl.setFont(Font.font("Arial", FontWeight.BOLD, 9));
-            lbl.setTextFill(Color.WHITE);
             lbl.setWrapText(true);
+            lbl.setStyle("-fx-text-fill: white;");
+            if (i < 3) {
+                lbl.setPrefWidth(70);
+                lbl.setMinWidth(70);
+            } else {
+                // last col grows to fill
+                lbl.setMaxWidth(Double.MAX_VALUE);
+                HBox.setHgrow(lbl, Priority.ALWAYS);
+            }
             header.getChildren().add(lbl);
         }
 
         // Add "Goal Progress" label above
         Label gpLabel = new Label("Goal Progress");
         gpLabel.setFont(Font.font("Arial", FontWeight.BOLD, 12));
-        gpLabel.setTextFill(Color.WHITE);
         gpLabel.setMaxWidth(Double.MAX_VALUE);
         gpLabel.setAlignment(Pos.CENTER);
         gpLabel.setPadding(new Insets(6, 0, 2, 0));
-        gpLabel.setStyle("-fx-background-color: #1A252F;");
+        gpLabel.setStyle("-fx-background-color: #1A252F; -fx-text-fill: white;");
 
         panel.getChildren().addAll(gpLabel, header);
         return panel;
     }
 
     private HBox buildGoalStatRow(int[] stats, boolean isEven) {
-        // stats: [currentStreak, bestStreak, completed, pct]
         HBox row = new HBox(0);
         row.setStyle("-fx-background-color: " + (isEven ? "#FAFAFA" : "#F0F0EC") + ";");
         row.setPrefHeight(28);
+        row.setMinHeight(28);
+        row.setMaxHeight(28);
+        row.setMinWidth(280);
 
-        // Current Streak
         Label cs = new Label(String.valueOf(stats[0]));
         cs.setPrefWidth(70); cs.setPrefHeight(28); cs.setAlignment(Pos.CENTER);
         cs.setFont(Font.font("Arial", 11));
-        cs.setTextFill(Color.web("#2C3E50"));
+        cs.setStyle("-fx-text-fill: #1a1a1a;");
 
-        // Best Streak
         Label bs = new Label(String.valueOf(stats[1]));
         bs.setPrefWidth(70); bs.setPrefHeight(28); bs.setAlignment(Pos.CENTER);
         bs.setFont(Font.font("Arial", 11));
-        bs.setTextFill(Color.web("#2C3E50"));
+        bs.setStyle("-fx-text-fill: #1a1a1a;");
 
-        // Completed
         Label comp = new Label(String.valueOf(stats[2]));
         comp.setPrefWidth(70); comp.setPrefHeight(28); comp.setAlignment(Pos.CENTER);
         comp.setFont(Font.font("Arial", 11));
-        comp.setTextFill(Color.web("#2C3E50"));
+        comp.setStyle("-fx-text-fill: #1a1a1a;");
 
-        // % Completed with bar
+        // % Completed — full-width growing bar
         int pct = stats[3];
-        StackPane pctCell = new StackPane();
-        pctCell.setPrefWidth(70);
-        pctCell.setPrefHeight(28);
-        pctCell.setPadding(new Insets(4));
-
-        // Background bar
-        Rectangle bgBar = new Rectangle(60, 16);
-        bgBar.setFill(Color.web("#E8E8E8"));
-        bgBar.setArcWidth(4); bgBar.setArcHeight(4);
-
-        Rectangle fillBar = new Rectangle(Math.max(2, 60.0 * pct / 100), 16);
         String barColor = pct >= 75 ? "#27AE60" : pct >= 50 ? "#F39C12" : "#E74C3C";
-        fillBar.setFill(Color.web(barColor));
-        fillBar.setArcWidth(4); fillBar.setArcHeight(4);
+
+        StackPane pctCell = new StackPane();
+        pctCell.setPrefHeight(28);
+        pctCell.setPadding(new Insets(5, 8, 5, 8));
+        HBox.setHgrow(pctCell, Priority.ALWAYS);
+
+        // Background track
+        Region bgTrack = new Region();
+        bgTrack.setPrefHeight(14);
+        bgTrack.setMaxWidth(Double.MAX_VALUE);
+        bgTrack.setStyle("-fx-background-color: #E0E0E0; -fx-background-radius: 7;");
+
+        // Fill bar using percentage width via binding
+        Region fillBar = new Region();
+        fillBar.setPrefHeight(14);
+        fillBar.setStyle("-fx-background-color: " + barColor + "; -fx-background-radius: 7;");
         StackPane.setAlignment(fillBar, Pos.CENTER_LEFT);
+        // bind fill width to pct% of bgTrack width
+        bgTrack.widthProperty().addListener((obs, oldW, newW) ->
+            fillBar.setPrefWidth(newW.doubleValue() * pct / 100.0));
 
         Label pctLbl = new Label(pct + "%");
         pctLbl.setFont(Font.font("Arial", FontWeight.BOLD, 9));
-        pctLbl.setTextFill(Color.web("#2C3E50"));
+        pctLbl.setStyle("-fx-text-fill: #1a1a1a;");
 
-        pctCell.getChildren().addAll(bgBar, fillBar, pctLbl);
+        pctCell.getChildren().addAll(bgTrack, fillBar, pctLbl);
 
         row.getChildren().addAll(cs, bs, comp, pctCell);
         return row;
