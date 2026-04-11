@@ -30,6 +30,7 @@ public class DailyMoodPanel extends VBox {
         setStyle("-fx-background-color: white; -fx-background-radius: 8; " +
             "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);");
         setPadding(new Insets(0));
+        setMaxWidth(Double.MAX_VALUE);
 
         YearMonth ym = YearMonth.of(year, month);
         int daysInMonth = ym.lengthOfMonth();

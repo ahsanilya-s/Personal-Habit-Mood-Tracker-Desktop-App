@@ -2,17 +2,11 @@
 
 .root {
     -fx-font-family: "Arial", sans-serif;
-    -fx-background-color: #F5F5F0;
+    -fx-background-color: #F0F2F5;
 }
 
-/* All labels default to dark text */
 .label {
     -fx-text-fill: #1a1a1a;
-}
-
-/* Labels inside dark headers must stay white — set via inline style override */
-.dark-header .label {
-    -fx-text-fill: white;
 }
 
 .scroll-pane {
@@ -23,10 +17,11 @@
     -fx-background-color: transparent;
 }
 
-/* ComboBox styling */
+/* ComboBox */
 .combo-box {
     -fx-background-color: #34495E;
     -fx-text-fill: white;
+    -fx-background-radius: 4;
 }
 
 .combo-box .list-cell {
@@ -36,6 +31,7 @@
 
 .combo-box > .button {
     -fx-background-color: #3D566E;
+    -fx-background-radius: 0 4 4 0;
 }
 
 .combo-box > .button > .arrow-button > .arrow {
@@ -45,11 +41,13 @@
 .combo-box-popup .list-view {
     -fx-background-color: #2C3E50;
     -fx-border-color: #3498DB;
+    -fx-border-radius: 4;
 }
 
 .combo-box-popup .list-cell {
     -fx-text-fill: white;
     -fx-background-color: #2C3E50;
+    -fx-padding: 5 10;
 }
 
 .combo-box-popup .list-cell:hover,
@@ -61,6 +59,7 @@
 /* Spinner */
 .spinner {
     -fx-background-color: #34495E;
+    -fx-background-radius: 4;
 }
 
 .spinner .text-field {
@@ -85,12 +84,14 @@
     -fx-text-fill: white;
     -fx-font-size: 11px;
     -fx-background-radius: 4;
+    -fx-padding: 5 8;
 }
 
-/* ScrollBar styling */
+/* ScrollBar */
 .scroll-bar:horizontal .track,
 .scroll-bar:vertical .track {
-    -fx-background-color: #EEEEEE;
+    -fx-background-color: #E0E0E0;
+    -fx-background-radius: 4;
 }
 
 .scroll-bar:horizontal .thumb,
@@ -104,26 +105,38 @@
     -fx-background-color: #3498DB;
 }
 
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
 /* Context Menu */
 .context-menu {
     -fx-background-color: white;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 8, 0, 0, 2);
     -fx-background-radius: 6;
+    -fx-padding: 4;
 }
 
 .context-menu .label {
     -fx-text-fill: #1a1a1a;
 }
 
+.menu-item {
+    -fx-padding: 5 12;
+}
+
 .menu-item:focused {
     -fx-background-color: #3498DB;
+    -fx-background-radius: 4;
 }
 
 .menu-item:focused .label {
     -fx-text-fill: white;
 }
 
-/* Alert dialogs */
+/* Alert */
 .alert .header-panel {
     -fx-background-color: #2C3E50;
 }
@@ -132,8 +145,23 @@
     -fx-text-fill: white;
 }
 
-/* TextField default */
+/* TextField */
 .text-field {
     -fx-text-fill: #1a1a1a;
     -fx-prompt-text-fill: #999999;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-color: #CCCCCC;
+    -fx-border-width: 1;
+    -fx-padding: 5 8;
+}
+
+.text-field:focused {
+    -fx-border-color: #3498DB;
+}
+
+/* Buttons default */
+.button {
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
 }

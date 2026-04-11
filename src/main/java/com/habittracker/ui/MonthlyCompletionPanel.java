@@ -31,9 +31,11 @@ public class MonthlyCompletionPanel extends VBox {
     private void build() {
         setStyle("-fx-background-color: white; -fx-background-radius: 8; " +
             "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);");
-        setPadding(new Insets(10));
+        setPadding(new Insets(12));
         setAlignment(Pos.TOP_CENTER);
-        setSpacing(4);
+        setSpacing(6);
+        setMaxHeight(Double.MAX_VALUE);
+        setMaxWidth(Double.MAX_VALUE);
 
         Label title = new Label("Monthly Completion");
         title.setFont(Font.font("Arial", FontWeight.BOLD, 12));
@@ -59,8 +61,7 @@ public class MonthlyCompletionPanel extends VBox {
         numLabel.setTextFill(Color.web("#1a1a1a"));
         numLabel.setStyle("-fx-background-color: #F8D7A0; -fx-padding: 4 10; -fx-background-radius: 4;");
 
-        // Draw donut chart
-        Canvas canvas = new Canvas(140, 100);
+        Canvas canvas = new Canvas(160, 120);
         drawDonut(canvas, pct);
 
         getChildren().addAll(title, numLabel, canvas);
@@ -68,7 +69,7 @@ public class MonthlyCompletionPanel extends VBox {
 
     private void drawDonut(Canvas canvas, double pct) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        double cx = 70, cy = 50, outer = 42, inner = 25;
+        double cx = 80, cy = 60, outer = 50, inner = 30;
 
         // Background arc (grey)
         gc.setFill(Color.web("#ECF0F1"));
@@ -91,6 +92,6 @@ public class MonthlyCompletionPanel extends VBox {
         gc.setFill(Color.web("#2C3E50"));
         gc.setFont(Font.font("Arial", FontWeight.BOLD, 12));
         String pctStr = String.format("%.1f%%", pct);
-        gc.fillText(pctStr, cx - 18, cy + 5);
+        gc.fillText(pctStr, cx - 20, cy + 5);
     }
 }
