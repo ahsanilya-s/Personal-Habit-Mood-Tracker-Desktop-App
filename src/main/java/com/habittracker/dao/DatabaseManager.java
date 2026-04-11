@@ -132,6 +132,17 @@ public class DatabaseManager {
         return DB_PATH;
     }
 
+    public void resetDatabase() {
+        try {
+            closeConnection();
+            File dbFile = new File(DB_PATH);
+            if (dbFile.exists()) dbFile.delete();
+            instance = null; // reset singleton so next getInstance() is fresh
+        } catch (Exception e) {
+            LOGGER.severe("resetDatabase failed: " + e.getMessage());
+        }
+    }
+
     public void closeConnection() {
         try {
             if (connection != null && !connection.isClosed()) {
